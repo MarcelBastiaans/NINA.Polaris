@@ -29791,6 +29791,7 @@ function ninaApp() {
             this.nightMode = !this.nightMode;
             document.documentElement.setAttribute('data-theme', this.nightMode ? 'night' : 'dark');
             localStorage.setItem('nina-night-mode', this.nightMode.toString());
+            this.$nextTick(() => this.drawPolarBullseye());
         },
 
         // --- INDI Connection ---
@@ -37921,6 +37922,7 @@ function ninaApp() {
         async polarStart() {
             try {
                 this.polar.errHistory = [];
+                this._polarRim = undefined;   // fresh zoom for the new run
                 await this.apiPost('/api/polar/start', {
                     slewStepDegrees: this.polar.slewDeg,
                     exposureSeconds: this.polar.exposureSec,
@@ -38147,18 +38149,8 @@ function ninaApp() {
             }
         },
 
-        rudimentaryErrColor(arcsec) {
-            const a = Math.abs(arcsec || 0);
-            if (a < 60)  return 'text-ok';     // < 1 arcmin
-            if (a < 300) return 'text-warn';   // 1-5 arcmin
-            return 'text-error';
-        },
-
         rudimentarySparkColor(arcsec) {
-            const a = Math.abs(arcsec || 0);
-            if (a < 60)  return '#22c55e';
-            if (a < 300) return '#f59e0b';
-            return '#ef4444';
+            return 'var(--polar-' + this.polarSeverity(arcsec) + ')';
         },
 
         formatArcsec(arcsec) {
@@ -38275,11 +38267,6 @@ function ninaApp() {
             return Math.round(100 * (idx + 1) / order.length);
         },
 
-        // Colour classes for the result block, by error magnitude in arcmin.
-        polarAzClass() { return this._polarColorBy(this.polar.azErrorArcsec); },
-        polarAltClass() { return this._polarColorBy(this.polar.altErrorArcsec); },
-        polarTotalClass() { return this._polarColorBy(this.polar.totalErrorArcsec); },
-
         // Hemisphere-aware knob guidance derived from the TPPA sign
         // convention (ComputeError: ideal axis az = 0 north / 180 south;
         // +azErr = mount axis rotated toward INCREASING azimuth from the
@@ -38347,38 +38334,68 @@ function ninaApp() {
             ctx.clearRect(0, 0, w, h);
             const cx = w / 2, cy = h / 2;
             const rad = Math.min(w, h) / 2 - 16;           // margin for labels
+            const small = rad < 120;
+            // Theme tokens, so night mode draws red-only (see --polar-* in night-mode.css).
+            const rs = getComputedStyle(document.documentElement);
+            const tok = n => rs.getPropertyValue(n).trim();
+            const ink = tok('--polar-ink-rgb') || '255,255,255';
+            const night = document.documentElement.getAttribute('data-theme') === 'night';
+            const trailRgb = night ? ink : '120,200,255';
+            const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
-            // Auto range in arcmin: smallest step ≥ 1.3× total error,
-            // so the dot sits inside the outer ring with headroom.
-            const totalArcmin = (this.polar.totalErrorArcsec || 0) / 60.0;
-            const steps = [1, 2, 5, 10, 30, 60, 120, 240];
-            const rng = steps.find(s => s >= Math.max(2, totalArcmin * 1.3))
-                     || steps[steps.length - 1];
-            const rOf = a => (a / rng) * rad;
-            const fmtRing = a => a < 60 ? a + '′' : (a / 60) + '°';
+            // Auto-zoomed scale: the rim is the smallest level (30", 1', 5',
+            // then the old steps) that holds the error, so rings outside
+            // it are not drawn. Linear inside a level; every ring is
+            // labelled and the rim value is repeated in the corner.
+            const total = this.polar.totalErrorArcsec || 0;          // arcsec
+            const rim = this._polarRim = this.polarRimFor(total, this._polarRim);
+            const rOf = a => (a / rim) * rad;
+            const fmtRing = a => a < 60 ? a + '″'
+                : a < 3600 ? (Number.isInteger(a / 60) ? a / 60 : (a / 60).toFixed(1)) + '′'
+                : (a / 3600) + '°';
 
-            // Rings at ¼, ½, 1× range + crosshair.
-            ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+            // Severity bands, tinted (outer first). Same limits as the readout.
+            const bands = [
+                { lo: 300, hi: Infinity, v: '--polar-err' },
+                { lo: 60, hi: 300, v: '--polar-warn' },
+                { lo: 30, hi: 60, v: '--polar-caution' },
+                { lo: 0, hi: 30, v: '--polar-ok' }
+            ];
+            for (const b of bands) {
+                if (b.lo >= rim) continue;
+                ctx.fillStyle = `rgba(${rgbOf(tok(b.v))},${night ? 0.22 : 0.10})`;
+                ctx.beginPath(); ctx.arc(cx, cy, rOf(Math.min(b.hi, rim)), 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Rings (arcsec) per level.
+            let rings;
+            if (rim <= 300) rings = { 30: [15, 30], 60: [30, 60], 300: [60, 150, 300] }[rim];
+            else rings = [...new Set([300 / rim >= 0.12 ? 300 : rim / 4, rim / 2, rim])];
             ctx.lineWidth = 1;
-            for (const a of [rng * 0.25, rng * 0.5, rng]) {
+            for (const a of rings) {
+                ctx.strokeStyle = a === rim ? `rgba(${ink},0.38)` : `rgba(${ink},0.20)`;
                 ctx.beginPath(); ctx.arc(cx, cy, rOf(a), 0, Math.PI * 2); ctx.stroke();
             }
+            ctx.strokeStyle = `rgba(${ink},0.14)`;
             ctx.beginPath();
             ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy);
             ctx.moveTo(cx, cy - rad); ctx.lineTo(cx, cy + rad);
             ctx.stroke();
 
-            // Ring scale labels (along the upper-right diagonal).
-            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            // Ring scale labels (along the upper-right diagonal) + rim caption.
+            ctx.fillStyle = `rgba(${ink},0.65)`;
             ctx.font = '11px sans-serif';
             ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-            for (const a of [rng * 0.5, rng]) {
+            for (const a of rings) {
                 ctx.fillText(fmtRing(a), cx + rOf(a) * 0.7071 + 3, cy - rOf(a) * 0.7071 - 1);
             }
+            ctx.fillStyle = `rgba(${ink},0.5)`;
+            ctx.textBaseline = 'top';
+            ctx.fillText(this._t('Scale: edge = {v}', { v: fmtRing(rim) }), 4, 4);
 
             // Compass/axis labels. E/W swap by hemisphere (see header).
             const south = (this.settings.latitude || 0) < 0;
-            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fillStyle = `rgba(${ink},0.6)`;
             ctx.font = '12px sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(south ? 'W' : 'E', cx + rad + 9, cy);
@@ -38387,63 +38404,136 @@ function ninaApp() {
             ctx.fillText('Down', cx, cy + rad + 9);
 
             // Centre = the celestial pole.
-            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.fillStyle = `rgba(${ink},0.85)`;
             ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.fillStyle = `rgba(${ink},0.5)`;
             ctx.font = '11px sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'top';
             ctx.fillText(south ? 'SCP' : 'NCP', cx, cy + 6);
 
-            if (!(totalArcmin > 0)) return;
+            if (!(total > 0)) return;
 
             // TEMPORARY invert-az sign for the horizontal plot (see
             // toggleInvertAz). Applied to both the trail and the dot so
             // they move together with the readout/advice.
             const azSign = this.polar.invertAz ? -1 : 1;
+            // arcsec offsets → pixels, clamped radially onto the rim.
+            const place = (azA, altA) => {
+                const dx = azSign * azA, dy = altA, m = Math.hypot(dx, dy);
+                const k = m > rim ? rim / m : 1;
+                return { x: cx + rOf(dx * k), y: cy - rOf(dy * k), clamped: k < 1, ux: dx / (m || 1), uy: dy / (m || 1) };
+            };
 
-            // Trail of previous fixes (arcmin), oldest faintest.
+            // Trail of previous fixes (stored in arcmin), oldest faintest.
             const trail = this.polar.errHistory || [];
             const tail = trail.slice(0, Math.max(0, trail.length - 1));
             for (let i = 0; i < tail.length; i++) {
-                const p = tail[i];
-                const x = cx + rOf(Math.max(-rng, Math.min(rng, azSign * p.az)));
-                const y = cy - rOf(Math.max(-rng, Math.min(rng, p.alt)));
+                const q = place(tail[i].az * 60, tail[i].alt * 60);
                 const age = (i + 1) / tail.length;
-                ctx.fillStyle = `rgba(120,200,255,${0.10 + 0.45 * age})`;
-                ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = `rgba(${trailRgb},${0.10 + 0.45 * age})`;
+                ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, Math.PI * 2); ctx.fill();
             }
 
-            // Current mount-axis position, coloured by severity using
-            // the same thresholds as _polarColorBy.
-            const azMin = azSign * (this.polar.azErrorArcsec || 0) / 60.0;
-            const altMin = (this.polar.altErrorArcsec || 0) / 60.0;
-            const x = cx + rOf(Math.max(-rng, Math.min(rng, azMin)));
-            const y = cy - rOf(Math.max(-rng, Math.min(rng, altMin)));
-            let color;
-            if (totalArcmin > 5) color = 'rgba(239, 68, 68, 0.95)';
-            else if (totalArcmin > 1) color = 'rgba(245, 158, 11, 0.95)';
-            else color = 'rgba(74, 222, 128, 0.95)';
+            // Current mount-axis position, coloured by the readout's severity.
+            const color = tok('--polar-' + this.polarSeverity(total));
+            const q = place(this.polar.azErrorArcsec || 0, this.polar.altErrorArcsec || 0);
             ctx.strokeStyle = color;
             ctx.fillStyle = color;
             ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(q.x, q.y, small ? 4 : 6, 0, Math.PI * 2); ctx.fill();
             // Halo ring so the dot reads on top of its own trail.
-            ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.stroke();
-        },
-        _polarColorBy(arcsec) {
-            const abs = Math.abs(arcsec || 0) / 60.0; // arcmin
-            if (abs < 1.0) return 'text-ok';
-            if (abs < 5.0) return 'text-warn';
-            return 'text-err';
+            ctx.beginPath(); ctx.arc(q.x, q.y, small ? 6.5 : 9.5, 0, Math.PI * 2); ctx.stroke();
+            if (q.clamped) {
+                // Beyond the largest level: pinned to the rim, value printed.
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(fmtRing(total >= 3600 ? Math.round(total / 3600) * 3600 : Math.round(total / 6) * 6), q.x - q.ux * 24, q.y + q.uy * 24);
+            }
         },
 
-        /// Format arcsec error with sign + arcmin units (NINA convention).
-        formatArcmin(arcsec) {
-            if (arcsec == null || isNaN(arcsec)) return ', ';
-            const arcmin = arcsec / 60.0;
-            const sign = arcmin >= 0 ? '+' : '';
-            return sign + arcmin.toFixed(2) + "'";
+        // Rim of the zoomed bullseye, arcsec. Zooms out as soon as the error
+        // leaves the current rim; zooms back in only once it is below 70% of
+        // the next smaller rim, so a value hovering at a boundary does not
+        // flip the scale on every refresh.
+        _polarRimLevels: [30, 60, 300, 600, 1800, 3600, 7200, 14400, 36000, 108000, 216000, 324000, 648000],
+        polarRimFor(arcsec, prevRim) {
+            const L = this._polarRimLevels, e = Math.abs(arcsec || 0);
+            let i = L.findIndex(r => e <= r);
+            if (i < 0) i = L.length - 1;
+            const pi = L.indexOf(prevRim);
+            if (pi >= 0 && i < pi) {
+                let j = pi;
+                while (j > 0 && e < 0.7 * L[j - 1]) j--;
+                i = j;
+            }
+            return L[i];
         },
+
+        // Polar alignment error severity (whole arcseconds, as displayed):
+        // ok < 30", caution < 1', warn < 5', err beyond.
+        polarSeverity(arcsec) {
+            const a = Math.round(Math.abs(arcsec || 0));
+            return a < 30 ? 'ok' : a < 60 ? 'caution' : a < 300 ? 'warn' : 'err';
+        },
+        polarSevClass(sev) { return 'text-' + sev; },
+
+        // DD° MM' SS" as segments, each with its colour class. Leading zero
+        // segments read green; the rest take the severity colour. Detail that
+        // no longer matters is dropped: from 2° up the seconds, from 10° up
+        // the minutes too (rounded to the unit that is left).
+        polarSegs(arcsec) {
+            if (arcsec == null || isNaN(arcsec))
+                return [{ txt: '--°', cls: 'text-muted' }, { txt: "--'", cls: 'text-muted' }, { txt: '--"', cls: 'text-muted' }];
+            let t = Math.round(Math.abs(arcsec));
+            let keep = t >= 36000 ? 1 : t >= 7200 ? 2 : 3;
+            if (keep === 1) t = Math.round(t / 3600) * 3600;
+            else if (keep === 2) { t = Math.round(t / 60) * 60; if (t >= 36000) keep = 1; }
+            const sev = this.polarSevClass(this.polarSeverity(t));
+            const p = n => String(n).padStart(2, '0');
+            let lead = true;
+            return [[Math.floor(t / 3600), '°'], [Math.floor((t % 3600) / 60), "'"], [t % 60, '"']].slice(0, keep).map(([v, u]) => {
+                const zero = lead && v === 0;
+                if (v !== 0) lead = false;
+                return { txt: p(v) + u, cls: zero ? 'text-ok' : sev };
+            });
+        },
+
+        // Arrow rotation in degrees (0 = up) from the same advice text the
+        // bullseye uses, so arrow, words and plot cannot disagree. Facing the
+        // pole: north west = left, south west = right.
+        polarAltArrowDeg() {
+            const a = this.polarAltAdvice();
+            return a === 'down' ? 180 : a === 'up' ? 0 : null;
+        },
+        polarAzArrowDeg() {
+            const a = this.polarAzAdvice();
+            if (!a) return null;
+            const south = (this.settings.latitude || 0) < 0;
+            return ((a === 'west') !== south) ? 270 : 90;
+        },
+        polarReadoutRows() {
+            const p = this.polar;
+            const alt = p.altErrorArcsec || 0, az = this.polarAzErrSec(), tot = p.totalErrorArcsec || 0;
+            const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+            const altAdv = this.polarAltAdvice(), azAdv = this.polarAzAdvice();
+            const rows = [
+                { key: 'alt', label: 'ALT', rot: this.polarAltArrowDeg(), arcsec: alt, instr: altAdv ? 'Move ' + cap(altAdv) : '' },
+                { key: 'az', label: 'AZ', rot: this.polarAzArrowDeg(), arcsec: az, instr: azAdv ? 'Move ' + cap(azAdv) : '' },
+                { key: 'total', label: 'Total Deviation', rot: null, arcsec: tot, instr: '' }
+            ];
+            // Status mark = the severity again without colour (night mode, colour blindness).
+            const marks = {
+                ok: ['✓', 'Under 30″: on target'], caution: ['▲', '30″ to 1′'],
+                warn: ['▲▲', '1′ to 5′'], err: ['✖', 'Over 5′']
+            };
+            return rows.map(r => {
+                const sev = this.polarSeverity(r.arcsec);
+                return { ...r, title: r.instr, segs: this.polarSegs(r.arcsec), cls: this.polarSevClass(sev),
+                         mark: marks[sev][0], markTitle: marks[sev][1] };
+            });
+        },
+
+        _polarColorBy(arcsec) { return this.polarSevClass(this.polarSeverity(arcsec)); },
 
         // (AFPORT: the legacy SVG V-curve helpers were removed, the chart is
         // Chart.js in updateAfChart and draws the SERVED fit parameters.)

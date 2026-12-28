@@ -42,11 +42,11 @@
     <!-- app.css was split into ordered parts for readability. Load order is
          significant (CSS cascade), keep these in sequence. All share the same
          ?v= cache-bust token, bumped together on every deploy. -->
-    <link rel="stylesheet" href="/css/parts/01-base-statusbar.css?v=20261229-update">
+    <link rel="stylesheet" href="/css/parts/01-base-statusbar.css?v=20261229-update-polar-readout">
     <link rel="stylesheet" href="/css/parts/02-imaging-panels.css?v=20261126-tapfocus">
     <link rel="stylesheet" href="/css/parts/03-equipment-mount.css?v=20261201-nudgerepeat">
     <link rel="stylesheet" href="/css/parts/04-focus-settings.css?v=20261201-tonightscene">
-    <link rel="stylesheet" href="/css/parts/05-inputs-forms.css?v=20261119-modalscroll">
+    <link rel="stylesheet" href="/css/parts/05-inputs-forms.css?v=20261228-polar-readout2">
     <link rel="stylesheet" href="/css/parts/06-modals-overlays.css?v=20261129-skip">
     <link rel="stylesheet" href="/css/parts/07-guide-editor.css?v=20261119-pmfiles">
     <link rel="stylesheet" href="/css/parts/08-plan-misc.css?v=20261229-rigdrivers">
@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="/css/parts/10-density.css?v=20260728-slimaddr">
     <!-- SWE-3-bugfix: celestial.css dropped, SKY tab is now the
          stellarium-web-engine iframe; no host-side CSS needed for it. -->
-    <link rel="stylesheet" href="/css/night-mode.css?v=20261015-checks">
+    <link rel="stylesheet" href="/css/night-mode.css?v=20261228-polar-readout2">
     <!-- UI motion + reduce-motion kill switch. Loaded last so its overrides
          win the cascade. GPU-only (opacity/transform) animations. -->
     <link rel="stylesheet" href="/css/parts/11-motion.css?v=20260622-motion3">
@@ -2683,22 +2683,34 @@
                             <span class="text-ok" x-show="polar.phase === 'Ok'">✓ Alignment measured</span>
                             <span class="text-warn" x-show="polar.phase === 'Refining'">⏳ Capturing + solving…</span>
                         </div>
-                        <div>
-                            Total error
-                            <div style="font-size: 30px; line-height: 1.15">
-                                <strong :class="polarTotalClass()"
-                                        x-text="formatArcmin(polar.totalErrorArcsec)"></strong>
-                            </div>
-                        </div>
-                        <div>Altitude <strong :class="polarAltClass()"
-                                x-text="formatArcmin(polar.altErrorArcsec)"></strong>
-                            <span x-show="polarAltAdvice()"
-                                  x-text="'→ move ' + polarAltAdvice()"></span>
-                        </div>
-                        <div>Azimuth <strong :class="polarAzClass()"
-                                x-text="formatArcmin(polarAzErrSec())"></strong>
-                            <span x-show="polarAzAdvice()"
-                                  x-text="'→ move ' + polarAzAdvice()"></span>
+                        <!-- Segmented ALT / AZ / Total readout: DD° MM' SS",
+                             arrow = physical knob direction (same advice as the
+                             bullseye), colours = polarSeverity() bands. -->
+                        <div class="polar-readout">
+                            <template x-for="r in polarReadoutRows()" :key="r.key">
+                                <div class="polar-ro-row" :class="'polar-ro-' + r.key">
+                                    <div class="polar-ro-label">
+                                        <span x-text="r.label"></span>
+                                        <span class="polar-ro-mark" :class="r.cls" :title="r.markTitle" x-text="r.mark"></span>
+                                    </div>
+                                    <div class="polar-ro-line">
+                                        <span class="polar-ro-dir" :style="r.rot === null ? 'visibility:hidden' : ''">
+                                            <span class="polar-ro-arrow" :class="r.cls">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"
+                                                     :style="'transform: rotate(' + (r.rot || 0) + 'deg)'">
+                                                    <path fill="currentColor" d="M12 2 L21 12 H15 V22 H9 V12 H3 Z"/>
+                                                </svg>
+                                            </span>
+                                            <span class="polar-ro-instr" :class="r.cls" x-text="r.instr"></span>
+                                        </span>
+                                        <span class="polar-ro-val">
+                                            <template x-for="(g, gi) in r.segs" :key="gi">
+                                                <span :class="g.cls" x-text="g.txt"></span>
+                                            </template>
+                                        </span>
+                                    </div>
+                                </div>
+                            </template>
                             <span x-show="polar.invertAz" class="text-warn"
                                   style="font-size: 11px" title="Temporary diagnostic toggle is on">(az inverted)</span>
                         </div>
@@ -2738,9 +2750,9 @@
                            x-show="polar.lastError && polar.phase !== 'Failed'"
                            x-text="polar.lastError"></p>
                     </div>
-                    <div style="flex:0 1 420px; min-width:260px; display:flex; justify-content:center; order:1">
+                    <div class="polar-ro-canvas">
                         <canvas x-ref="polarBullseye"
-                                style="width:100%; max-width:420px; aspect-ratio:1 / 1"></canvas>
+                                x-init="new ResizeObserver(() => drawPolarBullseye()).observe($el)"></canvas>
                     </div>
                 </div>
 
@@ -2927,18 +2939,27 @@
                             </div>
                             <div>
                                 <span class="text-muted" style="font-size: 11px">Az error</span><br>
-                                <strong :class="rudimentaryErrColor(rudimentary.azErrorArcsec)"
-                                        x-text="formatArcsec(rudimentary.azErrorArcsec)"></strong>
+                                <strong class="polar-ro-val" style="font-size:16px">
+                                    <template x-for="(g, gi) in polarSegs(rudimentary.azErrorArcsec)" :key="gi">
+                                        <span :class="g.cls" x-text="g.txt"></span>
+                                    </template>
+                                </strong>
                             </div>
                             <div>
                                 <span class="text-muted" style="font-size: 11px">Alt error</span><br>
-                                <strong :class="rudimentaryErrColor(rudimentary.altErrorArcsec)"
-                                        x-text="formatArcsec(rudimentary.altErrorArcsec)"></strong>
+                                <strong class="polar-ro-val" style="font-size:16px">
+                                    <template x-for="(g, gi) in polarSegs(rudimentary.altErrorArcsec)" :key="gi">
+                                        <span :class="g.cls" x-text="g.txt"></span>
+                                    </template>
+                                </strong>
                             </div>
                             <div>
                                 <span class="text-muted" style="font-size: 11px">Total</span><br>
-                                <strong :class="rudimentaryErrColor(rudimentary.totalErrorArcsec)"
-                                        x-text="formatArcsec(rudimentary.totalErrorArcsec)"></strong>
+                                <strong class="polar-ro-val" style="font-size:16px">
+                                    <template x-for="(g, gi) in polarSegs(rudimentary.totalErrorArcsec)" :key="gi">
+                                        <span :class="g.cls" x-text="g.txt"></span>
+                                    </template>
+                                </strong>
                             </div>
                             <div>
                                 <span class="text-muted" style="font-size: 11px">Iterations</span><br>
@@ -27137,7 +27158,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                             });
                         })();
                     </script>
-    <script src="/js/app.js?v=20261203-indinumbervector"></script>
+    <script src="/js/app.js?v=20261228-polar-readout2"></script>
     <!-- Interactive introductory tour. Self-contained; reads window.__alpineRoot
          only for navigation, issues no API calls (additive + isolated). -->
     <script src="/js/tour.js?v=20261128-onebar"></script>

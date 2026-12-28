@@ -37,9 +37,12 @@ hand:
 
 4. **Read the error.** Polaris reports:
    - The pointing the mount actually achieved (RA, Dec)
-   - Azimuth error and altitude error in arcsec / arcmin
-   - Total error magnitude, colour-coded (green < 1', amber 1-5',
-     red > 5')
+   - Azimuth error and altitude error as degrees, arcminutes and
+     whole arcseconds, e.g. `00° 07' 54"`. Large errors drop the detail
+     that no longer matters: `06° 07'` from 2° up, `12°` from 10° up
+   - Total error magnitude in the same format. The numbers are
+     colour-coded: green under 30", yellow 30" to 1', orange 1' to 5',
+     red from 5' up (the same bands as the TPPA readout)
    - A green dot (where the target should be) and a red dot (where
      the mount ended up) on the embedded sky map
 

@@ -17,6 +17,13 @@
     --accent-text: #cc3333;
     --success: #663333;
     --warning: #884422;
+    /* Polar severity in night mode: red only, told apart by brightness
+       (dim = on target, brightest = far off) plus the status marks. */
+    --polar-ok: #7a3535;
+    --polar-caution: #a8472f;
+    --polar-warn: #d2472a;
+    --polar-err: #ff4030;
+    --polar-ink-rgb: 204, 51, 51;
     --danger: #aa2222;
     --border: #331111;
     /* Red equivalents of the status RGB triples so success/warning tints

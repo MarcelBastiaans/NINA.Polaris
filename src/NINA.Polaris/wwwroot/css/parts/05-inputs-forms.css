@@ -2505,6 +2505,63 @@ body.link-offline .preview-pane::after {
 @media (max-width: 700px) {
     .polar-refine-grid { flex-direction: column; }
 }
+/* POLAR readout: ASIAIR-style ALT / AZ / Total Deviation. Label (+ status
+   mark) above, then direction arrow + instruction + DD° MM' SS" in
+   monospace so the columns line up as the numbers change. Each segment
+   carries its own severity class. */
+.polar-readout {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+    width: 100%;
+    max-width: 440px;
+}
+.polar-ro-row { display: flex; flex-direction: column; align-items: stretch; }
+.polar-ro-label {
+    font-size: 13px; color: var(--text-muted); letter-spacing: .02em;
+    text-align: right; display: flex; justify-content: flex-end; align-items: baseline; gap: 8px;
+}
+.polar-ro-mark { font-size: 15px; font-weight: 700; letter-spacing: -1px; min-width: 2.2ch; text-align: left; }
+.polar-ro-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.polar-ro-dir { display: inline-flex; align-items: center; gap: 8px; }
+.polar-ro-instr { font-size: 15px; font-weight: 600; min-width: 9ch; }
+.polar-ro-val {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.polar-ro-val span + span { margin-left: .55ch; }
+.polar-ro-arrow { width: 34px; height: 34px; flex: 0 0 34px; display: inline-flex; }
+.polar-ro-arrow svg { width: 100%; height: 100%; }
+.polar-ro-total .polar-ro-val { font-size: 30px; }
+/* Severity colours inside the polar widgets use the polar ladder, so
+   night mode can use brightness steps instead of the app-wide status colours. */
+:is(.polar-ro-val .text-ok, .polar-ro-arrow.text-ok, .polar-ro-instr.text-ok, .polar-ro-mark.text-ok) { color: var(--polar-ok); }
+:is(.polar-ro-val .text-caution, .polar-ro-arrow.text-caution, .polar-ro-instr.text-caution, .polar-ro-mark.text-caution) { color: var(--polar-caution); }
+:is(.polar-ro-val .text-warn, .polar-ro-arrow.text-warn, .polar-ro-instr.text-warn, .polar-ro-mark.text-warn) { color: var(--polar-warn); }
+:is(.polar-ro-val .text-err, .polar-ro-arrow.text-err, .polar-ro-instr.text-err, .polar-ro-mark.text-err) { color: var(--polar-err); }
+.polar-ro-canvas { flex: 0 1 420px; min-width: 260px; display: flex; justify-content: center; order: 1; }
+/* Height cap: a landscape phone is shorter than the 420px square. */
+.polar-ro-canvas canvas { width: min(100%, 420px, 70vh); aspect-ratio: 1 / 1; }
+@media (max-width: 700px) {
+    /* Stacked phone layout: keep readout and bullseye on one screen. */
+    .polar-readout { max-width: none; gap: 4px; }
+    .polar-ro-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+    .polar-ro-label { font-size: 12px; min-width: 78px; text-align: left; justify-content: flex-start; }
+    .polar-ro-line { gap: 8px; flex: 1; }
+    .polar-ro-val, .polar-ro-total .polar-ro-val { font-size: 22px; }
+    .polar-ro-arrow { width: 26px; height: 26px; flex-basis: 26px; }
+    .polar-ro-dir { gap: 4px; }
+    .polar-ro-instr { font-size: 12px; min-width: 8.5ch; }
+    /* Same for the readout column (inline flex: 1 1 280px = a 280px minimum height here). */
+    .polar-refine-grid > :first-child { flex: 0 0 auto !important; width: 100%; min-width: 0 !important; }
+    /* flex-basis is the HEIGHT in the stacked column: don't let it stretch the canvas. */
+    .polar-ro-canvas { flex: 0 0 auto; min-width: 0; width: 100%; }
+    .polar-ro-canvas canvas { width: min(100%, 300px, 70vh); }
+}
 .polar-targets {
     background: var(--bg-secondary, rgba(255, 255, 255, 0.02));
     border: 1px solid var(--border);

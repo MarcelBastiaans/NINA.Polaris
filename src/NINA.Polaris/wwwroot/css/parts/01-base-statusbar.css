@@ -150,6 +150,13 @@ html[data-font="system"] {
     --panel-glass-rgb: 15, 23, 42;
     --success: #4caf50;
     --warning: #ff9800;
+    /* Polar alignment severity ladder + ink for the bullseye canvas. Night
+       mode overrides these with a brightness ladder in red. */
+    --polar-ok: #4caf50;
+    --polar-caution: #fdd835;
+    --polar-warn: #ff9800;
+    --polar-err: #f44336;
+    --polar-ink-rgb: 255, 255, 255;
     --danger: #f44336;
     /* RGB triples of the status colours, for rgba() tints, same role as
        --accent-rgb. Lets night mode desaturate every success/warning
