@@ -1207,6 +1207,11 @@ function ninaApp() {
         // Kept on the host through /api/ui-state, so every browser that
         // opens this Polaris sees the same rail.
         navOrder: [],
+        // POLAR: error limits for the polar alignment colours, in arcseconds
+        // (Settings > Polar Alignment). Green below `good`, yellow below
+        // `fair`, orange below `poor`, red from there up. Kept on the host
+        // through /api/ui-state like navOrder. Read through polarLimits().
+        polarThresholds: { good: 30, fair: 60, poor: 300 },
         _navDragId: null,
         // DIAG: host self-check (Settings > Diagnostics). Read-only.
         diag: { loading: false, report: null, error: '' },
@@ -31810,7 +31815,9 @@ function ninaApp() {
                 // Shared target name
                 'targetName',
                 // Nav rail button order (Settings > Appearance)
-                'navOrder'
+                'navOrder',
+                // Polar alignment colour limits (Settings > Polar Alignment)
+                'polarThresholds'
             ];
         },
         _uiGetPath(path) {
@@ -38355,11 +38362,12 @@ function ninaApp() {
                 : (a / 3600) + '°';
 
             // Severity bands, tinted (outer first). Same limits as the readout.
+            const L = this.polarLimits();
             const bands = [
-                { lo: 300, hi: Infinity, v: '--polar-err' },
-                { lo: 60, hi: 300, v: '--polar-warn' },
-                { lo: 30, hi: 60, v: '--polar-caution' },
-                { lo: 0, hi: 30, v: '--polar-ok' }
+                { lo: L.poor, hi: Infinity, v: '--polar-err' },
+                { lo: L.fair, hi: L.poor, v: '--polar-warn' },
+                { lo: L.good, hi: L.fair, v: '--polar-caution' },
+                { lo: 0, hi: L.good, v: '--polar-ok' }
             ];
             for (const b of bands) {
                 if (b.lo >= rim) continue;
@@ -38369,8 +38377,10 @@ function ninaApp() {
 
             // Rings (arcsec) per level.
             let rings;
-            if (rim <= 300) rings = { 30: [15, 30], 60: [30, 60], 300: [60, 150, 300] }[rim];
-            else rings = [...new Set([300 / rim >= 0.12 ? 300 : rim / 4, rim / 2, rim])];
+            if (rim === L.good) rings = [L.good / 2, L.good];
+            else if (rim === L.fair) rings = [L.good, L.fair];
+            else if (rim === L.poor) rings = [L.fair, ...(L.poor / 2 > L.fair * 1.3 ? [L.poor / 2] : []), L.poor];
+            else rings = [...new Set([L.poor / rim >= 0.12 ? L.poor : rim / 4, rim / 2, rim])];
             ctx.lineWidth = 1;
             for (const a of rings) {
                 ctx.strokeStyle = a === rim ? `rgba(${ink},0.38)` : `rgba(${ink},0.20)`;
@@ -38455,9 +38465,15 @@ function ninaApp() {
         // leaves the current rim; zooms back in only once it is below 70% of
         // the next smaller rim, so a value hovering at a boundary does not
         // flip the scale on every refresh.
-        _polarRimLevels: [30, 60, 300, 600, 1800, 3600, 7200, 14400, 36000, 108000, 216000, 324000, 648000],
+        // The first three levels are the colour limits (Settings > Polar
+        // Alignment); the rest are fixed steps above the last limit.
+        _polarRimSteps: [600, 1800, 3600, 7200, 14400, 36000, 108000, 216000, 324000, 648000],
+        polarRimLevels() {
+            const t = this.polarLimits();
+            return [t.good, t.fair, t.poor, ...this._polarRimSteps.filter(r => r > t.poor)];
+        },
         polarRimFor(arcsec, prevRim) {
-            const L = this._polarRimLevels, e = Math.abs(arcsec || 0);
+            const L = this.polarRimLevels(), e = Math.abs(arcsec || 0);
             let i = L.findIndex(r => e <= r);
             if (i < 0) i = L.length - 1;
             const pi = L.indexOf(prevRim);
@@ -38469,13 +38485,50 @@ function ninaApp() {
             return L[i];
         },
 
+        // The colour limits in whole arcseconds. A missing or inconsistent
+        // saved value (hand-edited ui-state.json) falls back to 30" / 1' / 5'.
+        polarLimits() {
+            const t = this.polarThresholds || {};
+            const g = Math.round(+t.good), f = Math.round(+t.fair), p = Math.round(+t.poor);
+            return (g >= 1 && f > g && p > f && p <= 3600) ? { good: g, fair: f, poor: p } : { good: 30, fair: 60, poor: 300 };
+        },
+        // 45 -> 45″, 90 -> 1′30″, 300 -> 5′, 5400 -> 1.5°
+        polarFmtArc(a) {
+            if (a < 60) return a + '″';
+            if (a < 3600) return Math.floor(a / 60) + '′' + (a % 60 ? (a % 60) + '″' : '');
+            return +(a / 3600).toFixed(2) + '°';
+        },
         // Polar alignment error severity (whole arcseconds, as displayed):
-        // ok < 30", caution < 1', warn < 5', err beyond.
+        // ok below the first limit (30" by default), then caution, warn, err.
         polarSeverity(arcsec) {
-            const a = Math.round(Math.abs(arcsec || 0));
-            return a < 30 ? 'ok' : a < 60 ? 'caution' : a < 300 ? 'warn' : 'err';
+            const a = Math.round(Math.abs(arcsec || 0)), L = this.polarLimits();
+            return a < L.good ? 'ok' : a < L.fair ? 'caution' : a < L.poor ? 'warn' : 'err';
         },
         polarSevClass(sev) { return 'text-' + sev; },
+
+        // Settings > Polar Alignment. Each limit stays between its
+        // neighbours (green < yellow < orange, orange at most 1 degree).
+        polarThrSet(key, el) {
+            const L = this.polarLimits();
+            const lo = { good: 1, fair: L.good + 1, poor: L.fair + 1 }[key];
+            const hi = { good: L.fair - 1, fair: L.poor - 1, poor: 3600 }[key];
+            const v = Math.round(parseFloat(el.value));
+            const next = Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : L[key];
+            el.value = next;
+            this.polarThrApply({ ...L, [key]: next });
+        },
+        polarThrApply(t) {
+            this.polarThresholds = { good: t.good, fair: t.fair, poor: t.poor };
+            this._polarRim = undefined;
+            this.$nextTick(() => this.drawPolarBullseye());
+        },
+        polarThrPresets() {
+            return [
+                { id: 'default', label: 'Default', t: { good: 30, fair: 60, poor: 300 } },
+                { id: 'precision', label: 'Precision', t: { good: 10, fair: 30, poor: 120 } },
+                { id: 'relaxed', label: 'Relaxed', t: { good: 120, fair: 300, poor: 900 } }
+            ];
+        },
 
         // DD° MM' SS" as segments, each with its colour class. Leading zero
         // segments read green; the rest take the severity colour. Detail that
@@ -38522,9 +38575,12 @@ function ninaApp() {
                 { key: 'total', label: 'Total Deviation', rot: null, arcsec: tot, instr: '' }
             ];
             // Status mark = the severity again without colour (night mode, colour blindness).
+            const L = this.polarLimits(), f = a => this.polarFmtArc(a);
             const marks = {
-                ok: ['✓', 'Under 30″: on target'], caution: ['▲', '30″ to 1′'],
-                warn: ['▲▲', '1′ to 5′'], err: ['✖', 'Over 5′']
+                ok: ['✓', this._t('Under {v}: on target', { v: f(L.good) })],
+                caution: ['▲', this._t('{a} to {b}', { a: f(L.good), b: f(L.fair) })],
+                warn: ['▲▲', this._t('{a} to {b}', { a: f(L.fair), b: f(L.poor) })],
+                err: ['✖', this._t('Over {v}', { v: f(L.poor) })]
             };
             return rows.map(r => {
                 const sev = this.polarSeverity(r.arcsec);
@@ -40109,7 +40165,7 @@ function ninaApp() {
                 // happened when Host name became Display name.
                 ['Appearance & interface', ['appearance', 'display name', 'host name']],
                 ['Location & time',     ['clock', 'observatory']],
-                ['Equipment & capture', ['capture disk', 'hardware', 'indi server', 'indi status', 'plate solving', 'sequencer']],
+                ['Equipment & capture', ['capture disk', 'hardware', 'indi server', 'indi status', 'plate solving', 'polar alignment', 'sequencer']],
                 ['AI Tools', ['assistant', 'ai models']],
                 ['Image processing', ['gpu acceleration (opencl)', 'external tools', 'image cache', 'image output', 'colour calibration data', 'scripts (beta)']],
                 ['Network & security',  ['authentication', 'https certificate',

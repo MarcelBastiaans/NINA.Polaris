@@ -39,15 +39,19 @@ function lift(name) {
     const end = src.indexOf('\n        },', start);
     return src.slice(start + 1, end + '\n        },'.length);
 }
-const levels = /_polarRimLevels: (\[[^\]]*\]),/.exec(src);
-if (!levels) throw new Error('_polarRimLevels not found');
+const levels = /_polarRimSteps: (\[[^\]]*\]),/.exec(src);
+if (!levels) throw new Error('_polarRimSteps not found');
 
-const names = ['polarSeverity', 'polarSevClass', 'polarSegs', 'polarRimFor',
+const names = ['polarLimits', 'polarFmtArc', 'polarThrSet', 'polarThrApply', 'polarThrPresets', 'polarRimLevels',
+    'polarSeverity', 'polarSevClass', 'polarSegs', 'polarRimFor',
     'polarAltAdvice', 'polarAzAdvice', 'polarAzErrSec', 'polarAltArrowDeg', 'polarAzArrowDeg',
     'polarReadoutRows'];
-const make = (lat, polar) => {
-    const o = eval('({' + names.map(lift).join('\n') + `\n_polarRimLevels: ${levels[1]}\n})`);
+const make = (lat, polar, thresholds) => {
+    const o = eval('({' + names.map(lift).join('\n') + `\n_polarRimSteps: ${levels[1]}\n})`);
     o.settings = { latitude: lat };
+    o.polarThresholds = thresholds || { good: 30, fair: 60, poor: 300 };
+    o._t = (k, v) => k.replace(/\{(\w+)\}/g, (_, n) => v[n]);
+    o.$nextTick = () => {}; o.drawPolarBullseye = () => {};
     o.polar = Object.assign({ azErrorArcsec: 0, altErrorArcsec: 0, totalErrorArcsec: 0, invertAz: false }, polar);
     return o;
 };
@@ -124,9 +128,51 @@ for (const [v, mark] of [[10, '✓'], [40, '▲'], [100, '▲▲'], [400, '✖']
     eq(`${v}" is ${mark}`, a.polarReadoutRows()[2].mark, mark);
 }
 
+console.log('== configurable limits ==');
+const T = (g, f, p) => ({ good: g, fair: f, poor: p });
+const sevAt = (th, v) => make(-35, {}, th).polarSeverity(v);
+eq('default limits', app.polarLimits(), T(30, 60, 300));
+eq('precision 10/30/120: 9 green, 10 yellow', [sevAt(T(10, 30, 120), 9), sevAt(T(10, 30, 120), 10)], ['ok', 'caution']);
+eq('precision 10/30/120: 29 yellow, 30 orange', [sevAt(T(10, 30, 120), 29), sevAt(T(10, 30, 120), 30)], ['caution', 'warn']);
+eq('precision 10/30/120: 119 orange, 120 red', [sevAt(T(10, 30, 120), 119), sevAt(T(10, 30, 120), 120)], ['warn', 'err']);
+eq('relaxed 120/300/900: 100" is still green', sevAt(T(120, 300, 900), 100), 'ok');
+eq('relaxed segments take the new colour', make(-35, {}, T(120, 300, 900)).polarSegs(200).map(g => g.cls), ['text-ok', 'text-caution', 'text-caution']);
+eq('relaxed: 100" has all-green segments', make(-35, {}, T(120, 300, 900)).polarSegs(100).map(g => g.cls), ['text-ok', 'text-ok', 'text-ok']);
+for (const bad_ of [null, {}, T(0, 60, 300), T(60, 60, 300), T(30, 60, 60), T(50, 40, 300), T(30, 60, 3601), { good: 'x', fair: 60, poor: 300 }])
+    eq(`invalid ${JSON.stringify(bad_)} falls back to the default`, make(-35, {}, bad_).polarLimits(), T(30, 60, 300));
+eq('rim levels follow the limits', make(-35, {}, T(10, 30, 120)).polarRimLevels().slice(0, 5), [10, 30, 120, 600, 1800]);
+eq('steps at or below the orange limit are dropped', make(-35, {}, T(120, 600, 3600)).polarRimLevels().slice(0, 5), [120, 600, 3600, 7200, 14400]);
+eq('a rim of 3 limits plus the fixed steps, ascending', (() => { const l = make(-35, {}, T(25, 90, 1000)).polarRimLevels(); return l.every((v, i) => !i || v > l[i - 1]); })(), true);
+eq('error under the green limit gets the smallest rim', make(-35, {}, T(10, 30, 120)).polarRimFor(8, undefined), 10);
+eq('error between limits gets the next rim', make(-35, {}, T(10, 30, 120)).polarRimFor(50, undefined), 120);
+eq('marks and tooltips use the limits', make(-35, { azErrorArcsec: 20, totalErrorArcsec: 20 }, T(10, 30, 120)).polarReadoutRows()[2].markTitle, '10″ to 30″');
+eq('tooltip for the red band', make(-35, { azErrorArcsec: 500, totalErrorArcsec: 500 }, T(10, 30, 120)).polarReadoutRows()[2].markTitle, 'Over 2′');
+eq('default tooltips are unchanged', [10, 40, 100, 400].map(v => make(-35, { azErrorArcsec: v, totalErrorArcsec: v }).polarReadoutRows()[2].markTitle),
+    ['Under 30″: on target', '30″ to 1′', '1′ to 5′', 'Over 5′']);
+for (const [a, want] of [[45, '45″'], [60, '1′'], [90, '1′30″'], [300, '5′'], [3600, '1°'], [5400, '1.5°']])
+    eq(`polarFmtArc(${a})`, app.polarFmtArc(a), want);
+{
+    const a = make(-35, {});
+    const typed = (key, v) => { const el = { value: v }; a.polarThrSet(key, el); return [el.value, a.polarLimits()]; };
+    eq('typing the green limit applies it', typed('good', '20')[1], T(20, 60, 300));
+    eq('green cannot reach the yellow limit', typed('good', '999')[0], 59);
+    eq('yellow cannot go to green or under', typed('fair', '5')[0], 60);
+    eq('orange is capped at 1 degree', typed('poor', '99999')[0], 3600);
+    eq('text is rejected, the old value is put back', typed('poor', 'abc')[0], 3600);
+    eq('a decimal is rounded', typed('good', '12.6')[0], 13);
+    a.polarThrApply(a.polarThrPresets().find(p => p.id === 'default').t);
+    eq('default preset restores 30/60/300', a.polarLimits(), T(30, 60, 300));
+}
+eq('every preset is a valid limit set', app.polarThrPresets().map(p => make(-35, {}, p.t).polarLimits()), app.polarThrPresets().map(p => p.t));
+
 console.log('== translations and colour tokens ==');
 const KEYS = ['ALT', 'AZ', 'Total Deviation', 'Move Up', 'Move Down', 'Move East', 'Move West',
-    'Under 30″: on target', '30″ to 1′', '1′ to 5′', 'Over 5′', 'Scale: edge = {v}'];
+    'Under {v}: on target', '{a} to {b}', 'Over {v}', 'Scale: edge = {v}',
+    'Polar Alignment', 'Green below', 'Yellow below', 'Orange below', 'Red at or above the orange limit',
+    'arcsec', 'Relaxed', 'Presets',
+    'Error limits for the polar alignment readout and the bullseye. The readout is green when the error is below the first limit, so that limit is the accuracy you need.',
+    'Each limit must be above the one before it. The orange limit can be at most 1°.',
+    'Saved on this host, so every browser sees the same limits.'];
 const loc = (f) => JSON.parse(fs.readFileSync(path.join(WWW, 'data', 'locales', f), 'utf8'));
 const source = loc('_source.json');
 for (const k of KEYS) (k in source) ? ok(`_source has "${k}"`) : bad(`_source is missing "${k}"`);
@@ -138,8 +184,10 @@ for (const lang of ['de', 'es', 'fr', 'pt-BR', 'ru']) {
     unflagged.length ? bad(`${lang}.machine.json is missing ${unflagged.join(', ')}`) : ok(`${lang}.machine.json flags them`);
     const dashes = KEYS.filter(k => /[—–]/.test(cat[k] || ''));
     dashes.length ? bad(`${lang}: dash in ${dashes.join(', ')}`) : ok(`${lang}: no em or en dashes`);
-    const lost = KEYS.filter(k => k.includes('{v}') && !(cat[k] || '').includes('{v}'));
-    lost.length ? bad(`${lang}: placeholder lost in ${lost.join(', ')}`) : ok(`${lang}: {v} placeholder kept`);
+    const lost = KEYS.filter(k => (k.match(/\{\w+\}/g) || []).some(ph => !(cat[k] || '').includes(ph)));
+    lost.length ? bad(`${lang}: placeholder lost in ${lost.join(', ')}`) : ok(`${lang}: placeholders kept`);
+    const stale = ['Under 30″: on target', '30″ to 1′', '1′ to 5′', 'Over 5′'].filter(k => k in cat);
+    stale.length ? bad(`${lang}: old fixed-number keys still there: ${stale.join(', ')}`) : ok(`${lang}: old fixed-number keys removed`);
 }
 const base = fs.readFileSync(path.join(WWW, 'css', 'parts', '01-base-statusbar.css'), 'utf8');
 const night = fs.readFileSync(path.join(WWW, 'css', 'night-mode.css'), 'utf8');

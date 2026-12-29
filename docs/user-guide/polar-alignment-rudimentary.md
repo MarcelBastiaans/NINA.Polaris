@@ -42,7 +42,10 @@ hand:
      that no longer matters: `06° 07'` from 2° up, `12°` from 10° up
    - Total error magnitude in the same format. The numbers are
      colour-coded: green under 30", yellow 30" to 1', orange 1' to 5',
-     red from 5' up (the same bands as the TPPA readout)
+     red from 5' up (the same bands as the TPPA readout). These are
+     the defaults: change them in **Settings > Equipment & capture >
+     Polar Alignment**. The first limit is the accuracy you need
+     before the readout turns green
    - A green dot (where the target should be) and a red dot (where
      the mount ended up) on the embedded sky map
 
