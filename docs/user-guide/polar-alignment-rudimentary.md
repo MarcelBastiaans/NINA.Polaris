@@ -41,7 +41,7 @@ hand:
      whole arcseconds, e.g. `00° 07' 54"`. Large errors drop the detail
      that no longer matters: `06° 07'` from 2° up, `12°` from 10° up
    - Total error magnitude in the same format. The numbers are
-     colour-coded: green under 30", yellow 30" to 1', orange 1' to 5',
+     colour-coded: green under 1', yellow 1' to 2', orange 2' to 5',
      red from 5' up (the same bands as the TPPA readout). These are
      the defaults: change them in **Settings > Equipment & capture >
      Polar Alignment**. The first limit is the accuracy you need

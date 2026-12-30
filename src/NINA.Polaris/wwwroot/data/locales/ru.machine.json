@@ -2709,7 +2709,7 @@
   "Orange below": true,
   "Over {v}": true,
   "Phase": true,
-  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)": true,
+  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)": true,
   "Polar Alignment": true,
   "Polar-Align": true,
   "Polar-Align (3-point sweep)": true,

@@ -3142,7 +3142,7 @@
   "Orange below": "Оранжевый ниже",
   "Over {v}": "Более {v}",
   "Phase": "Фаза",
-  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)": "Направьте телескоп в сторону от полюса мира на любой участок неба, где достаточно места для двух поворотов по оси RA. (рекомендуется оставить ~60°)",
+  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)": "Направьте телескоп в сторону от полюса мира на любой участок неба, где достаточно места для двух поворотов по оси RA. (рекомендуется оставить ~60°)",
   "Polar Alignment": "Полярное выравнивание",
   "Polar-Align": "Полярное выравнивание",
   "Polar-Align (3-point sweep)": "Полярное выравнивание (3 точки)",

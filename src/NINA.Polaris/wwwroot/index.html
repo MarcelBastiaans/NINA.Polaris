@@ -2753,7 +2753,7 @@
                 <div class="hint polar-howto">
                     <strong>How TPPA works:</strong>
                     <ol>
-                        <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)</li>
+                        <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
                         <li>Ensure mount tracking is enabled.</li>
                         <li>Configure TPPA RA step °, Exposure (s), Gain and Settle time, then press <strong>Start</strong>.</li>
                         <li>Polaris will plate solve the current position, then slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
@@ -24232,7 +24232,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
 <div class="bs-clbl bs-phint">
                 <strong>How TPPA works:</strong>
                 <ol>
-                    <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)</li>
+                    <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
                     <li>Ensure mount tracking is enabled.</li>
                     <li>Configure TPPA RA step °, Exposure (s), Gain and Settle time, then press <strong>Start</strong>.</li>
                     <li>Polaris will plate solve the current position, then slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
@@ -27333,7 +27333,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                             });
                         })();
                     </script>
-    <script src="/js/app.js?v=20261230-polar-compact"></script>
+    <script src="/js/app.js?v=20261230-polar-defaults"></script>
     <!-- Interactive introductory tour. Self-contained; reads window.__alpineRoot
          only for navigation, issues no API calls (additive + isolated). -->
     <script src="/js/tour.js?v=20261128-onebar"></script>

@@ -1211,7 +1211,7 @@ function ninaApp() {
         // (Settings > Polar Alignment). Green below `good`, yellow below
         // `fair`, orange below `poor`, red from there up. Kept on the host
         // through /api/ui-state like navOrder. Read through polarLimits().
-        polarThresholds: { good: 30, fair: 60, poor: 300 },
+        polarThresholds: { good: 60, fair: 120, poor: 300 },
         _navDragId: null,
         // DIAG: host self-check (Settings > Diagnostics). Read-only.
         diag: { loading: false, report: null, error: '' },
@@ -38499,7 +38499,7 @@ function ninaApp() {
         polarLimits() {
             const t = this.polarThresholds || {};
             const g = Math.round(+t.good), f = Math.round(+t.fair), p = Math.round(+t.poor);
-            return (g >= 1 && f > g && p > f && p <= 3600) ? { good: g, fair: f, poor: p } : { good: 30, fair: 60, poor: 300 };
+            return (g >= 1 && f > g && p > f && p <= 3600) ? { good: g, fair: f, poor: p } : { good: 60, fair: 120, poor: 300 };
         },
         // 45 -> 45″, 90 -> 1′30″, 300 -> 5′, 5400 -> 1.5°
         polarFmtArc(a) {
@@ -38533,9 +38533,9 @@ function ninaApp() {
         },
         polarThrPresets() {
             return [
-                { id: 'default', label: 'Default', t: { good: 30, fair: 60, poor: 300 } },
-                { id: 'precision', label: 'Precision', t: { good: 10, fair: 30, poor: 120 } },
-                { id: 'relaxed', label: 'Relaxed', t: { good: 120, fair: 300, poor: 900 } }
+                { id: 'default', label: 'Default', t: { good: 60, fair: 120, poor: 300 } },
+                { id: 'precision', label: 'Precision', t: { good: 30, fair: 60, poor: 120 } },
+                { id: 'relaxed', label: 'Relaxed', t: { good: 120, fair: 300, poor: 600 } }
             ];
         },
 

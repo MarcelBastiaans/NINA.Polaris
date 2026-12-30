@@ -46,7 +46,7 @@
   "Over {v}": "Plus de {v}",
   "Phase": "Phase",
   "Pick a server used before": "Choisir un serveur déjà utilisé",
-  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)": "Pointez le télescope loin du pôle céleste vers une zone du ciel laissant assez de place pour pivoter deux fois sur l'axe AD. (~60° de marge recommandés)",
+  "Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)": "Pointez le télescope loin du pôle céleste vers une zone du ciel laissant assez de place pour pivoter deux fois sur l'axe AD. (~60° de marge recommandés)",
   "Polar Alignment": "Mise en station",
   "Polar-Align": "Alignement polaire",
   "Polar-Align (3-point sweep)": "Alignement polaire (balayage en 3 points)",
