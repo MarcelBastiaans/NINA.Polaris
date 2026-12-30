@@ -6,6 +6,8 @@
   "After TPPA, a bullseye shows the pole at the centre and your mount's alignment error as a dot.": "Nach dem TPPA zeigt eine Zielscheibe den Pol in der Mitte und den Ausrichtungsfehler Ihrer Montierung als Punkt.",
   "ALT": "ALT",
   "arcsec": "Bogensek.",
+  "Auto: last fix {n}s ago": "Auto: letzte Messung vor {n} s",
+  "Auto: waiting for the first solve…": "Auto: warte auf die erste Lösung…",
   "Autofocus run": "Autofokus-Lauf",
   "Aux camera": "Zusatzkamera",
   "AZ": "AZ",

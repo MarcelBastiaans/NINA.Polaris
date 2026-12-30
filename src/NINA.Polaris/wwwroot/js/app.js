@@ -5439,6 +5439,10 @@ function ninaApp() {
             // error fixes ({az, alt} in arcmin, newest last).
             refineLoop: false,
             refreshBusy: false,
+            // When the last new error fix arrived, and the last status frame
+            // (so the Auto label can count seconds).
+            lastFixAt: 0,
+            nowTick: 0,
             errHistory: [],
             // TEMPORARY (field diagnosis): flip the sign of the azimuth
             // error everywhere it's DISPLAYED (readout, knob advice,
@@ -38020,8 +38024,15 @@ function ninaApp() {
         // checked state mirrors polar.refineLoop from the WS (server
         // truth, multi-client safe), so on failure the box snaps back.
         polarAutoToggle(on) {
-            if (on) this.polarRefineStart();
+            if (on) { this.polar.lastFixAt = 0; this.polarRefineStart(); }
             else this.polarRefineStop();
+        },
+        // Auto keeps the job in the Refining phase the whole time, so say
+        // that it is running and how old the last fix is, not "solving".
+        polarAutoLabel() {
+            const p = this.polar;
+            if (!p.lastFixAt) return this._t('Auto: waiting for the first solve…');
+            return this._t('Auto: last fix {n}s ago', { n: Math.max(0, Math.round((p.nowTick - p.lastFixAt) / 1000)) });
         },
 
         // ---- RDPA-4: Rudimentary single-target polar alignment ----
@@ -55266,6 +55277,7 @@ function ninaApp() {
                 const pa = msg.polarAlignment;
                 if (pa) {
                     const prevTotal = this.polar.totalErrorArcsec;
+                    this.polar.nowTick = Date.now();
                     this.polar.phase = pa.phase || 'Idle';
                     this.polar.isActive = !!pa.isActive;
                     this.polar.completedOk = pa.phase === 'Ok';
@@ -55283,6 +55295,7 @@ function ninaApp() {
                     // walking toward the pole as they adjust knobs.
                     if (this.polar.totalErrorArcsec > 0
                             && this.polar.totalErrorArcsec !== prevTotal) {
+                        this.polar.lastFixAt = this.polar.nowTick;
                         this.polar.errHistory.push({
                             az: this.polar.azErrorArcsec / 60.0,
                             alt: this.polar.altErrorArcsec / 60.0

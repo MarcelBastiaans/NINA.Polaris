@@ -2681,7 +2681,8 @@
                     <div style="flex:1 1 280px; min-width:240px; display:flex; flex-direction:column; gap:8px; order:0">
                         <div>
                             <span class="text-ok" x-show="polar.phase === 'Ok'">✓ Alignment measured</span>
-                            <span class="text-warn" x-show="polar.phase === 'Refining'">⏳ Capturing + solving…</span>
+                            <span class="text-warn" x-show="polar.phase === 'Refining' && !polar.refineLoop">⏳ Capturing + solving…</span>
+                            <span class="text-warn" x-show="polar.refineLoop" x-text="polarAutoLabel()"></span>
                         </div>
                         <!-- Segmented ALT / AZ / Total readout: DD° MM' SS",
                              arrow = physical knob direction (same advice as the
@@ -2723,8 +2724,8 @@
                             <button class="btn btn-primary" @click="polarRefreshOnce()"
                                     :disabled="!polar.completedOk || polar.refineLoop || polar.refreshBusy || polar.phase === 'Refining'"
                                     title="Capture + solve once and update the error. Adjust a knob, then refresh.">
-                                <span x-show="polar.phase !== 'Refining' && !polar.refreshBusy">⟳ Refresh</span>
-                                <span x-show="polar.phase === 'Refining' || polar.refreshBusy">⏳ Solving…</span>
+                                <span x-show="(polar.phase !== 'Refining' || polar.refineLoop) && !polar.refreshBusy">⟳ Refresh</span>
+                                <span x-show="(polar.phase === 'Refining' && !polar.refineLoop) || polar.refreshBusy">⏳ Solving…</span>
                             </button>
                             <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer"
                                    title="Auto-refresh: continuously capture + solve while you adjust the knobs">
@@ -24089,7 +24090,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                 : basicScreen==='sky'
                 ? (slewCenterJobId ? 'Slewing' : (skyTarget ? skyTarget.name : 'Browsing'))
                 : basicScreen==='polar'
-                ? (polar.isActive ? polarPhaseLabel() : (polar.phase==='Refining' ? 'Solving' : (polar.completedOk ? 'Measured' : (polar.phase==='Failed' ? 'Failed' : 'Idle'))))
+                ? (polar.isActive ? polarPhaseLabel() : (polar.refineLoop ? 'Auto' : polar.phase==='Refining' ? 'Solving' : (polar.completedOk ? 'Measured' : (polar.phase==='Failed' ? 'Failed' : 'Idle'))))
                 : basicScreen==='config'
                 ? (basicAnyDisconnected() ? 'Setup' : 'All connected')
                 : (captureProgressActive() ? captureProgressLabel() : (preview.busy ? 'Exposing' : (preview.looping ? 'Looping' : 'Idle')))"></b></div>
@@ -24189,13 +24190,14 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
             <div class="bs-card" x-show="polar.completedOk || polar.phase === 'Refining'" x-cloak>
                 <div class="bs-cardh">
                     <div class="bs-cardt">
-                        <span x-show="polar.phase === 'Refining'">&#9203; Capturing + solving…</span>
+                        <span x-show="polar.phase === 'Refining' && !polar.refineLoop">&#9203; Capturing + solving…</span>
+                        <span x-show="polar.refineLoop" x-text="polarAutoLabel()"></span>
                         <span x-show="polar.phase !== 'Refining'">&#10003; Alignment measured</span>
                     </div>
                     <div class="bs-cbtns">
                         <button class="bs-cbtn primary" @click="polarRefreshOnce()"
                                 :disabled="!polar.completedOk || polar.refineLoop || polar.refreshBusy || polar.phase === 'Refining'"
-                                x-text="(polar.phase === 'Refining' || polar.refreshBusy) ? '⏳ Solving…' : '⟳ Refresh'"></button>
+                                x-text="((polar.phase === 'Refining' && !polar.refineLoop) || polar.refreshBusy) ? '⏳ Solving…' : '⟳ Refresh'"></button>
                         <label class="bs-pchk">
                             <input type="checkbox" :checked="polar.refineLoop" @change="polarAutoToggle($event.target.checked)"
                                    :disabled="!polar.completedOk && !polar.refineLoop"> Auto
@@ -27333,7 +27335,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                             });
                         })();
                     </script>
-    <script src="/js/app.js?v=20261230-polar-defaults"></script>
+    <script src="/js/app.js?v=20261231-polar-auto"></script>
     <!-- Interactive introductory tour. Self-contained; reads window.__alpineRoot
          only for navigation, issues no API calls (additive + isolated). -->
     <script src="/js/tour.js?v=20261128-onebar"></script>
