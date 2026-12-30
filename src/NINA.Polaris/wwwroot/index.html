@@ -2753,12 +2753,13 @@
                 <div class="hint polar-howto">
                     <strong>How TPPA works:</strong>
                     <ol>
-                        <li>Point the telescope away from celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
-                        <li>Enable tracking, then click Start.</li>
-                        <li>Polaris will slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
+                        <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)</li>
+                        <li>Ensure mount tracking is enabled.</li>
+                        <li>Configure TPPA RA step °, Exposure (s), Gain and Settle time, then press <strong>Start</strong>.</li>
+                        <li>Polaris will plate solve the current position, then slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
                         <li>After TPPA, a bullseye shows the pole at the centre and your mount's alignment error as a dot.</li>
                         <li>Adjust the mount's alt/az bolts to walk the dot to the centre, then hit <strong>Refresh</strong> (or enable Auto) to re-measure. If an error grows after a nudge, reverse that knob.</li>
-                        <li>Once the dot reads near zero, <strong>re-run the 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
+                        <li>Once the dot reads near zero, <strong>re-run the TPPA 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
                     </ol>
                 </div>
                 </div>
@@ -24231,12 +24232,13 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
 <div class="bs-clbl bs-phint">
                 <strong>How TPPA works:</strong>
                 <ol>
-                    <li>Point the telescope away from celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
-                    <li>Enable tracking, then click Start.</li>
-                    <li>Polaris will slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
+                    <li>Point the telescope away from the celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (allow ~60° recommended)</li>
+                    <li>Ensure mount tracking is enabled.</li>
+                    <li>Configure TPPA RA step °, Exposure (s), Gain and Settle time, then press <strong>Start</strong>.</li>
+                    <li>Polaris will plate solve the current position, then slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
                     <li>After TPPA, a bullseye shows the pole at the centre and your mount's alignment error as a dot.</li>
                     <li>Adjust the mount's alt/az bolts to walk the dot to the centre, then hit <strong>Refresh</strong> (or enable Auto) to re-measure. If an error grows after a nudge, reverse that knob.</li>
-                    <li>Once the dot reads near zero, <strong>re-run the 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
+                    <li>Once the dot reads near zero, <strong>re-run the TPPA 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
                 </ol>
             </div>
         </div>
