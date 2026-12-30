@@ -2720,3 +2720,6 @@ body.link-offline .preview-pane::after {
 .polar-thr-bar > div { flex: 1; min-width: 0; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
 .polar-thr-bar i { display: block; height: 8px; border-radius: 4px; margin-bottom: 3px; }
 .polar-thr-bar span { white-space: nowrap; }
+.polar-howto{margin-top:12px; font-size:13px}
+.polar-howto ol{margin:4px 0 0; padding-left:22px}
+.polar-howto li{margin-bottom:4px}

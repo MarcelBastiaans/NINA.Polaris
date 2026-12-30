@@ -46,7 +46,7 @@
     <link rel="stylesheet" href="/css/parts/02-imaging-panels.css?v=20261126-tapfocus">
     <link rel="stylesheet" href="/css/parts/03-equipment-mount.css?v=20261201-nudgerepeat">
     <link rel="stylesheet" href="/css/parts/04-focus-settings.css?v=20261201-tonightscene">
-    <link rel="stylesheet" href="/css/parts/05-inputs-forms.css?v=20261229-polar-limits">
+    <link rel="stylesheet" href="/css/parts/05-inputs-forms.css?v=20261230-polar-compact">
     <link rel="stylesheet" href="/css/parts/06-modals-overlays.css?v=20261129-skip">
     <link rel="stylesheet" href="/css/parts/07-guide-editor.css?v=20261119-pmfiles">
     <link rel="stylesheet" href="/css/parts/08-plan-misc.css?v=20261229-rigdrivers">
@@ -64,7 +64,7 @@
          Inert unless a manifest URL is configured (assistant-config.json). -->
     <link rel="stylesheet" href="/css/parts/13-assistant.css?v=20261109-badgex">
     <link rel="stylesheet" href="/css/parts/14-uiscale-text.css?v=20260707-hintsize">
-    <link rel="stylesheet" href="/css/parts/15-basic-mode.css?v=20261229-update">
+    <link rel="stylesheet" href="/css/parts/15-basic-mode.css?v=20261230-update-polar-compact">
     <!-- xterm.js terminal styles. Loaded eagerly so the SETTINGS
          "Remote terminal" section renders the right font + colors as
          soon as the user opens it. MIT, vendored under js/lib/xterm/. -->
@@ -2734,18 +2734,6 @@
                                 Auto
                             </label>
                         </div>
-                        <!-- Knob directions name the PHYSICAL direction to
-                             turn the mount's alt/az adjusters (hemisphere-
-                             aware, same convention as the bullseye). -->
-                        <p class="hint" style="margin: 4px 0 0">
-                            Adjust the mount's alt/az bolts to walk the dot
-                            to the centre, then hit <strong>Refresh</strong>
-                            (or enable Auto) to re-measure. If an error grows
-                            after a nudge, reverse that knob. Once the dot
-                            reads near zero, <strong>re-run the 3-point
-                            sweep</strong> to confirm: the sweep is the
-                            ground-truth measurement.
-                        </p>
                         <p class="text-warn" style="margin: 0"
                            x-show="polar.lastError && polar.phase !== 'Failed'"
                            x-text="polar.lastError"></p>
@@ -2761,22 +2749,17 @@
                     <span class="text-warn">⚠ <span x-text="polar.lastError"></span></span>
                 </div>
 
-                <!-- Idle hint -->
-                <div x-show="!polar.isActive && polar.points.length === 0" class="hint" style="margin-top: 12px">
-                    <p>
-                        <strong>How TPPA works:</strong> point the telescope at any patch of sky with a few stars
-                        (Dec ~60°+ recommended), enable tracking, then click Start.
-                        Polaris will slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong>
-                        two times and plate-solve at each position. The three solved points constrain
-                        the mount's mechanical polar axis, and the difference vs. the true celestial pole
-                        gives your alignment error.
-                    </p>
-                    <p>
-                        After TPPA, a bullseye shows the pole at the centre and your mount's
-                        RA axis as a dot. Adjust the tripod knobs, then click <strong>Refresh</strong>
-                        to re-measure: or enable <strong>Auto</strong> for a continuous
-                        capture/solve loop.
-                    </p>
+                <!-- How TPPA works -->
+                <div class="hint polar-howto">
+                    <strong>How TPPA works:</strong>
+                    <ol>
+                        <li>Point the telescope away from celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
+                        <li>Enable tracking, then click Start.</li>
+                        <li>Polaris will slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
+                        <li>After TPPA, a bullseye shows the pole at the centre and your mount's alignment error as a dot.</li>
+                        <li>Adjust the mount's alt/az bolts to walk the dot to the centre, then hit <strong>Refresh</strong> (or enable Auto) to re-measure. If an error grows after a nudge, reverse that knob.</li>
+                        <li>Once the dot reads near zero, <strong>re-run the 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
+                    </ol>
                 </div>
                 </div>
                 <!-- end TPPA sub-pane -->
@@ -24088,11 +24071,11 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
         <div class="bs-temp">&#10052; <b class="bs-num" x-text="(cameraTemp!=null ? Number(cameraTemp).toFixed(1) : '--') + '°C'"></b><span class="bs-tcool bs-num" x-show="basicCoolerTarget()" x-text="basicCoolerTarget()"></span><span class="bs-tcool bs-num" x-show="basicCoolerPower()" x-text="basicCoolerPower()"></span></div>
         <div class="bs-topbar">
             <button class="bs-topicn" :class="basicScreen==='guide' ? 'on' : ''" @click="basicGoMode('guide')" title="Guide" aria-label="Guide">&#128760;</button>
-            <button class="bs-modepill" @click="modeMenu = !modeMenu"><span x-text="basicScreen==='focus' ? 'Focus' : (basicScreen==='autorun' ? 'Autorun' : (basicScreen==='guide' ? 'Guide' : (basicScreen==='live' ? 'Live' : (basicScreen==='video' ? 'Video' : (basicScreen==='sky' ? 'Sky' : (basicScreen==='config' ? 'Setup' : 'Preview'))))))"></span> <span class="bs-caret">&#9660;</span></button>
+            <button class="bs-modepill" @click="modeMenu = !modeMenu"><span x-text="basicScreen==='focus' ? 'Focus' : (basicScreen==='autorun' ? 'Autorun' : (basicScreen==='guide' ? 'Guide' : (basicScreen==='live' ? 'Live' : (basicScreen==='video' ? 'Video' : (basicScreen==='sky' ? 'Sky' : (basicScreen==='polar' ? 'Polar-Align' : (basicScreen==='config' ? 'Setup' : 'Preview')))))))"></span> <span class="bs-caret">&#9660;</span></button>
             <button class="bs-topicn" :class="basicScreen==='config' ? 'on' : ''" @click="basicGoMode('config')" title="Setup" aria-label="Setup">&#9881;<i class="bs-upddot" x-show="update.available" x-cloak></i></button>
             <button class="bs-topicn" x-show="basicFullscreenAvailable()" @click="basicToggleFullscreen()" title="Fullscreen" aria-label="Fullscreen">&#9974;</button>
         </div>
-        <div class="bs-status" :class="{ run: (basicScreen==='focus' && autoFocus.state==='running') || (basicScreen==='autorun' && seqState==='running') || (basicScreen==='guide' && guider.guiding) || (basicScreen==='live' && liveStackEnabled) || (basicScreen==='video' && videoRecording.recording) || (basicScreen==='sky' && slewCenterJobId) }">&#9679; <b x-text="basicScreen==='focus'
+        <div class="bs-status" :class="{ run: (basicScreen==='focus' && autoFocus.state==='running') || (basicScreen==='autorun' && seqState==='running') || (basicScreen==='guide' && guider.guiding) || (basicScreen==='live' && liveStackEnabled) || (basicScreen==='video' && videoRecording.recording) || (basicScreen==='sky' && slewCenterJobId) || (basicScreen==='polar' && (polar.isActive || polar.phase==='Refining' || polar.refineLoop)) }">&#9679; <b x-text="basicScreen==='focus'
                 ? (autoFocus.state==='running' ? ('AF ' + (autoFocus.phase || 'running')) : (autoFocus.success ? 'AF done' : 'Idle'))
                 : basicScreen==='autorun'
                 ? (seqState==='running' ? 'Running' : (seqState==='paused' ? 'Paused' : 'Idle'))
@@ -24104,6 +24087,8 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                 ? (videoRecording.recording ? ('REC ' + (videoRecording.frames || 0)) : (cameraStream.running ? 'Streaming' : 'Idle'))
                 : basicScreen==='sky'
                 ? (slewCenterJobId ? 'Slewing' : (skyTarget ? skyTarget.name : 'Browsing'))
+                : basicScreen==='polar'
+                ? (polar.isActive ? polarPhaseLabel() : (polar.phase==='Refining' ? 'Solving' : (polar.completedOk ? 'Measured' : (polar.phase==='Failed' ? 'Failed' : 'Idle'))))
                 : basicScreen==='config'
                 ? (basicAnyDisconnected() ? 'Setup' : 'All connected')
                 : (captureProgressActive() ? captureProgressLabel() : (preview.busy ? 'Exposing' : (preview.looping ? 'Looping' : 'Idle')))"></b></div>
@@ -24120,10 +24105,140 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
         <div class="bs-modemenu" x-show="modeMenu" @click.outside="modeMenu=false" x-cloak>
             <button :class="basicScreen==='preview' ? 'on' : ''" @click="basicGoMode('preview'); modeMenu=false"><span class="bs-em">&#128065;</span>Preview</button>
             <button :class="basicScreen==='focus' ? 'on' : ''" @click="basicGoMode('focus'); modeMenu=false"><span class="bs-em">&#127919;</span>Focus</button>
+            <button :class="basicScreen==='polar' ? 'on' : ''" @click="basicGoMode('polar'); modeMenu=false"><span class="bs-em">&#10022;</span>Polar-Align</button>
             <button :class="basicScreen==='sky' ? 'on' : ''" @click="basicGoMode('sky'); modeMenu=false"><span class="bs-em">&#127756;</span>Sky</button>
             <button :class="basicScreen==='autorun' ? 'on' : ''" @click="basicGoMode('autorun'); modeMenu=false"><span class="bs-em">&#128247;</span>Autorun</button>
             <button :class="basicScreen==='live' ? 'on' : ''" @click="basicGoMode('live'); modeMenu=false"><span class="bs-em">&#10024;</span>Live</button>
             <button :class="basicScreen==='video' ? 'on' : ''" @click="basicGoMode('video'); modeMenu=false"><span class="bs-em">&#127916;</span>Video</button>
+        </div>
+
+        <!-- ================= POLAR-ALIGN screen ================= -->
+        <!-- Compact TPPA: same polar.* state and polar*() actions as the full-UI
+             POLAR tab. Rudimentary stays in the full UI. -->
+        <div class="bs-config bs-polar" x-show="basicScreen==='polar'" x-cloak>
+            <div class="bs-card">
+                <div class="bs-cardh">
+                    <div class="bs-cardt">Polar-Align (3-point sweep)</div>
+                    <span class="bs-cbtns bs-pgo">
+                        <button class="bs-cbtn primary" @click="polarStart()"
+                                :disabled="polar.isActive || !cameraSourceReady(polar.camera || 'main') || (!polar.manualRotation && !mount?.connected)">&#9654; Start</button>
+                        <button class="bs-cbtn danger" @click="polarAbort()" :disabled="!polar.isActive">&#9940; Abort</button>
+                    </span>
+                </div>
+                <div class="bs-crow">
+                    <label class="bs-pchk" title="Star tracker or a mount Polaris cannot drive: you turn the RA axis between points">
+                        <input type="checkbox" x-model="polar.manualRotation" @change="savePolarRigSettings()" :disabled="polar.isActive">
+                        Move mount RA by hand
+                    </label>
+                    <label class="bs-pchk" title="Diagnostic: reverses the azimuth direction shown in the readout and bullseye">
+                        <input type="checkbox" :checked="polar.invertAz" @change="toggleInvertAz($event.target.checked)">
+                        Invert azimuth axis
+                    </label>
+                </div>
+                <div class="bs-crow bs-pfields">
+                    <label>Camera
+                        <select class="bs-pin" x-model="polar.camera" @change="savePolarRigSettings()" :disabled="polar.isActive">
+                            <option value="main">Main</option>
+                            <option value="guide" :disabled="!polarCameraAvailable('guide')">Guide</option>
+                            <option value="aux" :disabled="!polarCameraAvailable('aux')">Aux</option>
+                        </select>
+                    </label>
+                    <label><span x-text="polar.manualRotation ? 'RA turn °' : 'RA step °'"></span>
+                        <input class="bs-pin" type="number" inputmode="decimal" min="5" max="60" step="5" x-model.number="polar.slewDeg" @change="savePolarRigSettings()" :disabled="polar.isActive"></label>
+                    <label>Exp (s)
+                        <input class="bs-pin" type="number" inputmode="decimal" min="0" step="any" x-model.number="polar.exposureSec" @change="savePolarRigSettings()" :disabled="polar.isActive"></label>
+                    <label>Gain
+                        <input class="bs-pin" type="number" inputmode="numeric" min="0" max="600" step="10" x-model.number="polar.gain" @change="savePolarRigSettings()" :disabled="polar.isActive"></label>
+                    <label>Settle (s)
+                        <input class="bs-pin" type="number" inputmode="numeric" min="0" max="30" step="1" x-model.number="polar.settleSec" @change="savePolarRigSettings()" :disabled="polar.isActive"></label>
+                </div>
+                <div x-show="polar.isActive" x-cloak>
+                    <div class="bs-pbar"><div :style="'width:' + polarProgressPercent() + '%'"></div></div>
+                    <div class="bs-crow" style="margin-top:6px">
+                        <span class="bs-clbl">Phase</span><b class="bs-cval" x-text="polarPhaseLabel()"></b>
+                        <span class="bs-clbl" style="margin-left:auto" x-show="polar.points.length > 0">Solved</span>
+                        <b class="bs-cval bs-num" x-show="polar.points.length > 0" x-text="polar.points.length + ' / 3'"></b>
+                    </div>
+                </div>
+                <div class="bs-pwait" x-show="polarAwaitingRotation()" x-cloak>
+                    <b x-text="'Point ' + (polar.points.length + 1) + ' of 3: turn the RA axis'"></b>
+                    <div class="bs-clbl" x-text="'Swing the camera about ' + polar.rotateDegrees + '° by turning the RA axis only, lock it, keep the tracker running.'"></div>
+                    <button class="bs-cbtn primary" @click="polarContinue()" :disabled="polar.continueBusy">&#9654; Continue</button>
+                </div>
+                <div class="bs-pwarn" x-show="polar.lastError" x-text="polar.lastError" x-cloak></div>
+            </div>
+
+            <div class="bs-card" x-show="!polar.manualRotation && !polar.isActive && !polar.completedOk && polar.phase !== 'Refining'" x-cloak>
+                <div class="bs-cardh">
+                    <div class="bs-cardt">Best targets now</div>
+                    <button class="bs-cbtn xs" @click="loadPolarTargets()" :disabled="polarTargets.loading" x-text="polarTargets.loading ? 'Loading…' : '⟳ Refresh'"></button>
+                </div>
+                <div class="bs-clbl" x-show="!polarTargets.items.length && !polarTargets.loading">No suitable high-Dec targets above 30° right now. Start works from wherever the mount points.</div>
+                <div class="bs-cbtns">
+                    <template x-for="t in polarTargets.items" :key="t.name">
+                        <button class="bs-cbtn bs-ptgt" @click="polarGoToTarget(t)" :disabled="!mount?.connected"
+                                :title="'Slew + centre on ' + t.name">
+                            <span x-text="t.commonName ? (t.name + ', ' + t.commonName) : t.name"></span>
+                            <small class="bs-num" x-text="'Dec ' + (t.decDeg >= 0 ? '+' : '') + t.decDeg.toFixed(0) + '° · alt ' + t.currentAltDeg.toFixed(0) + '°'"></small>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <div class="bs-card" x-show="polar.completedOk || polar.phase === 'Refining'" x-cloak>
+                <div class="bs-cardh">
+                    <div class="bs-cardt">
+                        <span x-show="polar.phase === 'Refining'">&#9203; Capturing + solving…</span>
+                        <span x-show="polar.phase !== 'Refining'">&#10003; Alignment measured</span>
+                    </div>
+                    <div class="bs-cbtns">
+                        <button class="bs-cbtn primary" @click="polarRefreshOnce()"
+                                :disabled="!polar.completedOk || polar.refineLoop || polar.refreshBusy || polar.phase === 'Refining'"
+                                x-text="(polar.phase === 'Refining' || polar.refreshBusy) ? '⏳ Solving…' : '⟳ Refresh'"></button>
+                        <label class="bs-pchk">
+                            <input type="checkbox" :checked="polar.refineLoop" @change="polarAutoToggle($event.target.checked)"
+                                   :disabled="!polar.completedOk && !polar.refineLoop"> Auto
+                        </label>
+                    </div>
+                </div>
+                <div class="bs-pgrid">
+                    <div class="polar-readout">
+                        <template x-for="r in polarReadoutRows()" :key="r.key">
+                            <div class="polar-ro-row" :class="'polar-ro-' + r.key">
+                                <div class="polar-ro-label">
+                                    <span x-text="r.label"></span>
+                                    <span class="polar-ro-mark" :class="r.cls" :title="r.markTitle" x-text="r.mark"></span>
+                                </div>
+                                <div class="polar-ro-line">
+                                    <span class="polar-ro-dir" :style="r.rot === null ? 'visibility:hidden' : ''">
+                                        <span class="polar-ro-arrow" :class="r.cls">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true" :style="'transform: rotate(' + (r.rot || 0) + 'deg)'">
+                                                <path fill="currentColor" d="M12 2 L21 12 H15 V22 H9 V12 H3 Z"/>
+                                            </svg>
+                                        </span>
+                                        <span class="polar-ro-instr" :class="r.cls" x-text="r.instr"></span>
+                                    </span>
+                                    <span class="polar-ro-val">
+                                        <template x-for="(g, gi) in r.segs" :key="gi"><span :class="g.cls" x-text="g.txt"></span></template>
+                                    </span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="bs-pcv"><canvas id="basicPolarBullseye" x-init="new ResizeObserver(() => drawPolarBullseye()).observe($el)"></canvas></div>
+                </div>
+            </div>
+<div class="bs-clbl bs-phint">
+                <strong>How TPPA works:</strong>
+                <ol>
+                    <li>Point the telescope away from celestial pole at any patch of sky allowing enough room to slew twice along the RA axis. (~60° recommended)</li>
+                    <li>Enable tracking, then click Start.</li>
+                    <li>Polaris will slew the mount in RA by <strong x-text="polar.slewDeg + '°'"></strong> two times and plate-solve at each position. The three solved points constrain the mount's mechanical polar axis, and the difference vs. the true celestial pole gives your alignment error.</li>
+                    <li>After TPPA, a bullseye shows the pole at the centre and your mount's alignment error as a dot.</li>
+                    <li>Adjust the mount's alt/az bolts to walk the dot to the centre, then hit <strong>Refresh</strong> (or enable Auto) to re-measure. If an error grows after a nudge, reverse that knob.</li>
+                    <li>Once the dot reads near zero, <strong>re-run the 3-point sweep</strong> to confirm: the sweep is the ground-truth measurement.</li>
+                </ol>
+            </div>
         </div>
 
         <!-- ================= CONFIG / SETUP screen ================= -->
@@ -24344,7 +24459,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
 
         </div>
 
-        <div class="bs-rail left" x-show="basicScreen!=='sky' && basicScreen!=='config'">
+        <div class="bs-rail left" x-show="basicScreen!=='sky' && basicScreen!=='config' && basicScreen!=='polar'">
             <!-- On the guide screen the image is the relocated guide-cam view,
                  which has its own zoom model, route Fit/Zoom to it there. The
                  graph-overlay toggle is pointless on guide (the graph is
@@ -24621,7 +24736,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
             </button>
             <button class="bs-full" @click="basicSetPref('off')">Full Mode</button>
             <div class="bs-chip" x-show="basicScreen==='preview' || basicScreen==='live' || basicScreen==='video'" @click="basicChipInfo('Camera', selectedCamera, !!selectedCamera)"><span class="bs-dot" :class="selectedCamera ? '' : 'off'"></span><span class="bs-cico">&#128247;</span><span class="bs-name" x-text="selectedCamera || 'Cam'"></span></div>
-            <div class="bs-chip" x-show="basicScreen==='preview' || basicScreen==='live' || basicScreen==='guide' || basicScreen==='video' || basicScreen==='sky'" @click="basicChipInfo('Mount', selectedTelescope, mount.connected)"><span class="bs-dot" :class="mount.connected ? '' : 'off'"></span><span class="bs-cico">&#128301;</span><span class="bs-name" x-text="selectedTelescope || 'Mount'"></span></div>
+            <div class="bs-chip" x-show="basicScreen==='preview' || basicScreen==='live' || basicScreen==='guide' || basicScreen==='video' || basicScreen==='sky' || basicScreen==='polar'" @click="basicChipInfo('Mount', selectedTelescope, mount.connected)"><span class="bs-dot" :class="mount.connected ? '' : 'off'"></span><span class="bs-cico">&#128301;</span><span class="bs-name" x-text="selectedTelescope || 'Mount'"></span></div>
             <div class="bs-chip" x-show="basicScreen==='live' && guider.connected" x-cloak @click="basicChipInfo('Guide camera', guider.guideCameraName, guider.guideCameraConnected)"><span class="bs-dot" :class="guider.guideCameraConnected ? '' : 'off'"></span><span class="bs-cico">&#128760;</span><span class="bs-name" x-text="guider.guideCameraName || 'Guide cam'"></span></div>
             <div class="bs-chip" x-show="basicScreen==='preview' || (basicScreen==='live' && selectedFocuser)" @click="basicChipInfo('Focuser', selectedFocuser, focusConnected)"><span class="bs-dot" :class="focusConnected ? '' : 'off'"></span><span class="bs-cico">&#127919;</span><span class="bs-name" x-text="selectedFocuser || 'Focuser'"></span></div>
             <button class="bs-auto" x-show="basicScreen==='preview'" :class="stretchAuto ? 'on' : ''" @click="toggleAutoStretch()">Auto stretch</button>
@@ -27216,7 +27331,7 @@ certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "polaris-root" \
                             });
                         })();
                     </script>
-    <script src="/js/app.js?v=20261229-polar-limits"></script>
+    <script src="/js/app.js?v=20261230-polar-compact"></script>
     <!-- Interactive introductory tour. Self-contained; reads window.__alpineRoot
          only for navigation, issues no API calls (additive + isolated). -->
     <script src="/js/tour.js?v=20261128-onebar"></script>

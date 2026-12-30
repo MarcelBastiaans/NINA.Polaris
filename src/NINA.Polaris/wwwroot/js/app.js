@@ -33517,6 +33517,14 @@ function ninaApp() {
                 });
                 return;
             }
+            // Polar-Align is a static card screen like Config; tab='polar' keeps
+            // the polar.* state live, same as the POLAR tab.
+            if (this.basicScreen === 'polar') {
+                this.tab = 'polar';
+                try { this.loadPolarTargets && this.loadPolarTargets(); } catch (e) { }
+                this.$nextTick(() => this.drawPolarBullseye());
+                return;
+            }
             // Config is a static, scrollable card list rendered by the shell
             // itself (no pipeline, no relocation). _basicRestoreMoved above
             // already put any previously relocated node back.
@@ -33601,7 +33609,7 @@ function ninaApp() {
             this.basicSetScreen('sky');
         },
         basicSkyBackLabel() {
-            const names = { preview: 'Preview', focus: 'Focus', autorun: 'Autorun', guide: 'Guide', live: 'Live', video: 'Video', config: 'Setup' };
+            const names = { preview: 'Preview', focus: 'Focus', polar: 'Polar-Align', autorun: 'Autorun', guide: 'Guide', live: 'Live', video: 'Video', config: 'Setup' };
             return names[this._basicBeforeSky] || 'Preview';
         },
         // The site is south of the equator: the Sky button draws the Southern
@@ -33610,7 +33618,7 @@ function ninaApp() {
             return (Number(this.settings && this.settings.latitude) || 0) < 0;
         },
         basicGoMode(m) {
-            if (['preview', 'focus', 'autorun', 'guide', 'live', 'video', 'sky', 'config'].includes(m)) { this.basicSetScreen(m); return; }
+            if (['preview', 'focus', 'polar', 'autorun', 'guide', 'live', 'video', 'sky', 'config'].includes(m)) { this.basicSetScreen(m); return; }
             const map = { plan: 'plan' };
             const tabId = map[m] || 'home';
             this.basicSetPref('off');
@@ -38335,7 +38343,8 @@ function ninaApp() {
         //     +azErr = axis WEST ⇒ still plot right, only the E/W
         //     compass labels swap between hemispheres.
         drawPolarBullseye() {
-            const canvas = this.$refs.polarBullseye;
+            const canvas = (this.basicMode && this.basicScreen === 'polar')
+                ? document.getElementById('basicPolarBullseye') : this.$refs.polarBullseye;
             if (!canvas || !canvas.offsetParent) return;   // hidden → skip
             const { ctx, w, h } = this._fitCanvas(canvas);
             ctx.clearRect(0, 0, w, h);

@@ -550,3 +550,38 @@ body.basic-active .hostdlg-card{height:auto; max-height:100%}
 @media (max-width: 480px){
     .basic-shell .bs-tcard{top:96px}
 }
+
+/* ---- Polar-Align screen (reuses the Config card layout, tightened so the
+   whole bullseye fits a phone screen) ---- */
+.basic-shell .bs-polar{gap:8px; padding:8px}
+.basic-shell .bs-polar .bs-card{padding:8px 10px; gap:6px}
+.basic-shell .bs-pfields{align-items:flex-end; justify-content:space-between; gap:6px; flex-wrap:wrap}
+.basic-shell .bs-pfields label{display:flex; flex-direction:column; gap:1px; font-size:10px; color:var(--bs-muted)}
+.basic-shell .bs-pin{height:28px; width:60px; border-radius:10px; border:1px solid var(--bs-border);
+    background:var(--bs-chip); color:var(--text); padding:0 4px; font-size:13px; font-family:inherit}
+.basic-shell .bs-pfields select.bs-pin{width:66px}
+.basic-shell .bs-pin:disabled{opacity:.5}
+.basic-shell .bs-pgo{flex-wrap:nowrap; gap:6px}
+.basic-shell .bs-pgo .bs-cbtn{height:30px; padding:0 10px}
+.basic-shell .bs-pchk{display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer}
+.basic-shell .bs-pbar{height:8px; border-radius:4px; background:var(--bs-chip); overflow:hidden}
+.basic-shell .bs-pbar > div{height:100%; background:var(--bs-accent); transition:width .3s}
+.basic-shell .bs-pwait{display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px;
+    border:1px solid var(--bs-warn); border-radius:12px}
+.basic-shell .bs-pwarn{color:var(--bs-warn); font-size:13px}
+.basic-shell .bs-ptgt{display:flex; flex-direction:column; align-items:flex-start; height:auto; padding:6px 12px; gap:1px}
+.basic-shell .bs-ptgt small{color:var(--bs-muted); font-weight:500; font-size:11px}
+.basic-shell .bs-pgrid{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+.basic-shell .bs-pgrid .polar-readout{flex:1 1 280px; max-width:none; gap:2px}
+.basic-shell .bs-polar .polar-ro-val, .basic-shell .bs-polar .polar-ro-total .polar-ro-val{font-size:18px}
+.basic-shell .bs-pcv{flex:0 1 300px; display:flex; justify-content:center; margin:0 auto}
+.basic-shell .bs-pcv canvas{width:min(100%, 260px, 34vh); aspect-ratio:1/1}
+.basic-shell .bs-phint{font-size:12px; line-height:1.4}
+.basic-shell .bs-phint ol{margin:4px 0 0; padding-left:18px}
+.basic-shell .bs-phint li{margin-bottom:3px}
+@media (max-width: 340px){
+    .basic-shell .bs-polar .polar-ro-val, .basic-shell .bs-polar .polar-ro-total .polar-ro-val{font-size:15px}
+    .basic-shell .bs-polar .polar-ro-instr{font-size:11px; min-width:7ch}
+    .basic-shell .bs-polar .polar-ro-arrow{width:20px; height:20px; flex-basis:20px}
+    .basic-shell .bs-pcv canvas{width:min(100%, 220px, 26vh)}
+}
